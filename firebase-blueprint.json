@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile and phone/handle settings owned strictly by the authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "displayName": { "type": "string", "description": "User's chosen display name." },
+        "email": { "type": "string", "description": "User's Google account email." },
+        "phoneNumber": { "type": "string", "description": "Normalized phone number for friend discovery." },
+        "phoneHash": { "type": "string", "description": "SHA-256 hex digest of normalized phone number." },
+        "chatHandle": { "type": "string", "description": "Lowercase unique handle for friend lookup." },
+        "bio": { "type": "string", "description": "Short user bio." },
+        "statusText": { "type": "string", "description": "Current custom status text." },
+        "statusEmoji": { "type": "string", "description": "Current status mood emoji." },
+        "avatarColorHex": { "type": "string", "description": "Custom accent ring hex color." },
+        "avatarBase64": { "type": "string", "description": "Optional compressed JPEG avatar encoded as Base64." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "DirectoryProfile": {
+      "title": "DirectoryProfile",
+      "description": "Publicly readable ChatSync profile card excluding raw email or phone PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "chatHandle": { "type": "string" },
+        "bio": { "type": "string" },
+        "statusText": { "type": "string" },
+        "statusEmoji": { "type": "string" },
+        "avatarColorHex": { "type": "string" },
+        "avatarBase64": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "LookupEntry": {
+      "title": "LookupEntry",
+      "description": "Exact-match index mapping a hashed phone number or handle to a ChatSync userId.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarColorHex": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "ChatRoom": {
+      "title": "ChatRoom",
+      "description": "Direct or group conversation room shared among memberUids.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["direct", "group"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "avatarColorHex": { "type": "string" },
+        "avatarBase64": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "memberNames": { "type": "object" },
+        "lastMessageText": { "type": "string" },
+        "lastMessageType": { "type": "string", "enum": ["text", "photo", "video", "voice", "system"] },
+        "lastMessageSenderId": { "type": "string" },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "type",
+        "title",
+        "createdBy",
+        "memberUids",
+        "memberNames",
+        "lastMessageText",
+        "lastMessageType",
+        "lastMessageSenderId",
+        "lastMessageAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Real-time text, photo, video, or voice note message inside a chat room.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "type": { "type": "string", "enum": ["text", "photo", "video", "voice", "system"] },
+        "text": { "type": "string" },
+        "mediaBase64": { "type": "string" },
+        "thumbnailBase64": { "type": "string" },
+        "mediaMimeType": { "type": "string" },
+        "mediaDurationMs": { "type": "integer" },
+        "mediaChunkCount": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "chatId",
+        "senderId",
+        "senderName",
+        "type",
+        "text",
+        "mediaDurationMs",
+        "mediaChunkCount",
+        "memberUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MediaChunk": {
+      "title": "MediaChunk",
+      "description": "Chunked Base64 video payload slice for multi-part video sharing.",
+      "type": "object",
+      "properties": {
+        "index": { "type": "integer" },
+        "dataBase64": { "type": "string" },
+        "senderId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["index", "dataBase64", "senderId", "memberUids", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and phone settings."
+    },
+    "/directory/{userId}": {
+      "schema": { "$ref": "#/entities/DirectoryProfile" },
+      "description": "Public ChatSync profile card for chat participants."
+    },
+    "/phone_lookup/{phoneHash}": {
+      "schema": { "$ref": "#/entities/LookupEntry" },
+      "description": "Exact-match hashed phone lookup mapping to userId."
+    },
+    "/handle_lookup/{handle}": {
+      "schema": { "$ref": "#/entities/LookupEntry" },
+      "description": "Exact-match ChatSync handle lookup mapping to userId."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatRoom" },
+      "description": "Direct and group chat rooms."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time messages inside a chat room."
+    },
+    "/chats/{chatId}/messages/{messageId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/MediaChunk" },
+      "description": "Chunked media payload parts for video messages."
+    }
+  }
+}

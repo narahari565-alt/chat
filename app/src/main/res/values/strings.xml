@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">ChatSync</string>
+    <string name="tagline">Real-time messaging, media &amp; voice notes across every phone</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="auth_subtitle">Instant encrypted cloud sync for direct chats, groups, photos, videos, and voice notes.</string>
+    <string name="chats_title">Chats</string>
+    <string name="groups_title">Groups</string>
+    <string name="profile_title">Profile</string>
+    <string name="new_chat_title">Find a Friend</string>
+    <string name="new_group_title">Create Group</string>
+    <string name="search_chats_hint">Search conversations...</string>
+    <string name="message_hint">Message, photo, video or voice...</string>
+    <string name="mic_permission_rationale">Microphone access is needed to record voice notes.</string>
+</resources>

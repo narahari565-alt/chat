@@ -1,0 +1,6 @@
+{
+  "name": "ChatSync",
+  "description": "Real-time messaging app with photo/video sharing, voice notes, group chats, dark mode, and profile customization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
