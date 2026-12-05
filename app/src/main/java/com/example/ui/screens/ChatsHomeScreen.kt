@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Photo
@@ -57,15 +58,17 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -107,7 +110,9 @@ fun ChatsHomeScreen(
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var showFindFriendSheet by remember { mutableStateOf(false) }
+    var showInviteSheet by remember { mutableStateOf(false) }
 
+    val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(actionMessage) {
         if (!actionMessage.isNullOrBlank()) {
@@ -211,6 +216,7 @@ fun ChatsHomeScreen(
                             )
                         }
                     },
+                    onInviteFriends = { showInviteSheet = true },
                     onSignOut = onSignOut
                 )
             } else {
@@ -243,8 +249,27 @@ fun ChatsHomeScreen(
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .clickable { showInviteSheet = true }
+                                    .testTag("invite_friends_header_button")
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.PersonAdd,
+                                        contentDescription = "Invite friends",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
                             ThemeQuickToggle(
                                 themeMode = themeMode,
                                 onToggle = onToggleTheme,
@@ -443,176 +468,32 @@ fun ChatsHomeScreen(
     }
 
     if (showFindFriendSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        var friendQuery by rememberSaveable { mutableStateOf("") }
-
-        ModalBottomSheet(
-            onDismissRequest = {
+        FindFriendBottomSheet(
+            viewModel = viewModel,
+            currentProfile = currentProfile,
+            lookupState = lookupState,
+            onDismiss = {
                 showFindFriendSheet = false
                 viewModel.resetLookup()
             },
-            sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.surface
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Text(
-                    text = "Find a Friend on ChatSync",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Enter your friend's phone number (e.g. +919876543210) or their @handle.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                if (currentProfile != null) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp)
-                        ) {
-                            Text(
-                                text = "Your Shareable Info",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = "Handle: @${currentProfile.chatHandle.ifBlank { "not set" }}  •  Phone: ${currentProfile.phoneNumber.ifBlank { "not linked" }}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                OutlinedTextField(
-                    value = friendQuery,
-                    onValueChange = { friendQuery = it },
-                    label = { Text("Phone number or @handle") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("friend_lookup_input")
-                )
-
-                Button(
-                    onClick = { viewModel.searchFriend(friendQuery) },
-                    enabled = friendQuery.isNotBlank() && lookupState !is FriendLookupState.Searching,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .testTag("search_friend_button")
-                ) {
-                    if (lookupState is FriendLookupState.Searching) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                    } else {
-                        Text("Search Friend")
-                    }
-                }
-
-                when (lookupState) {
-                    is FriendLookupState.Found -> {
-                        val found = lookupState.profile
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                ChatSyncAvatar(
-                                    name = found.displayName,
-                                    avatarBase64 = found.avatarBase64,
-                                    accentColorHex = found.avatarColorHex,
-                                    statusEmoji = found.statusEmoji,
-                                    size = 50.dp
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = found.displayName,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = "@${found.chatHandle} • ${found.statusText}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Button(
-                                    onClick = {
-                                        if (currentProfile != null) {
-                                            viewModel.openDirectChat(currentProfile, found) { chatId ->
-                                                showFindFriendSheet = false
-                                                viewModel.resetLookup()
-                                                onOpenChat(chatId)
-                                            }
-                                        }
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.testTag("start_direct_chat_button")
-                                ) {
-                                    Text("Chat")
-                                }
-                            }
-                        }
-                    }
-                    FriendLookupState.NotFound -> {
-                        Text(
-                            text = "No friend found with that phone number or handle. Make sure they signed into ChatSync and saved their phone/handle in Profile.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    is FriendLookupState.Error -> {
-                        Text(
-                            text = lookupState.message,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                    else -> {}
-                }
-
-                OutlinedButton(
-                    onClick = {
-                        showFindFriendSheet = false
-                        viewModel.resetLookup()
-                        onCreateGroupClick()
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                ) {
-                    Icon(Icons.Filled.GroupAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Or Create a Group Chat")
-                }
+            onOpenChat = onOpenChat,
+            onCreateGroupClick = onCreateGroupClick,
+            onInviteFriendsClick = {
+                showFindFriendSheet = false
+                viewModel.resetLookup()
+                showInviteSheet = true
             }
-        }
+        )
+    }
+
+    if (showInviteSheet) {
+        InviteFriendsBottomSheet(
+            profile = currentProfile,
+            onDismiss = { showInviteSheet = false },
+            onFeedbackMessage = { msg ->
+                scope.launch { snackbarHostState.showSnackbar(msg) }
+            }
+        )
     }
 }
 

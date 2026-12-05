@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.SettingsBrightness
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -93,6 +94,7 @@ fun ProfileCustomizationScreen(
         avatarColorHex: String,
         avatarBase64: String?
     ) -> Unit,
+    onInviteFriends: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val context = LocalContext.current
@@ -420,6 +422,23 @@ fun ProfileCustomizationScreen(
             } else {
                 Text("Save Profile Changes")
             }
+        }
+
+        OutlinedButton(
+            onClick = onInviteFriends,
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .testTag("invite_friends_profile_button")
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Share,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text("Invite Friends to ChatSync")
         }
 
         OutlinedButton(

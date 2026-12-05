@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -66,6 +65,8 @@ import com.example.auth.onGoogleSignInClicked
 import com.example.ui.theme.CobaltSky
 import com.example.ui.theme.ElectricTeal
 
+import kotlinx.coroutines.delay
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AuthScreen(
@@ -76,10 +77,12 @@ fun AuthScreen(
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
     var isLoading by remember { mutableStateOf(false) }
-    var isAutoChecking by remember { mutableStateOf(true) }
+    var isAutoChecking by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
+        delay(350)
+        isAutoChecking = true
         attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,
@@ -175,7 +178,6 @@ fun AuthScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp)
-                        .statusBarsPadding()
                         .navigationBarsPadding(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
